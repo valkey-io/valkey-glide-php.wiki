@@ -13,10 +13,10 @@
 | decrby                   | Done             |
 | del                      | Done.            |
 | select                   | Done             |
-| client ID                | Not started      |
+| client ID                | Done             |
 | multi                    | Not started      |
 | exec                     | Not started      |
-| client getname           | Not started      |
+| client getname           | Done             |
 | auth                     | API not required |
 | set                      | Done.            |
 | mset                     | Done.            |
