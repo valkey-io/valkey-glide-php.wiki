@@ -191,13 +191,13 @@
 | bitop                    | Done.            |
 | lastsave                 | Not started      |
 | geosearch                | Done.            |
-| function delete          | Not started      |
-| function dump            | Not started      |
-| function flush           | Not started      |
+| function delete          | Done.            |
+| function dump            | Done.            |
+| function flush           | Done             |
 | function kill            | Not started      |
-| function list            | Not started      |
-| function load            | Not started      |
-| function restore         | Not started      |
+| function list            | Done             |
+| function load            | Done             |
+| function restore         | Done             |
 | function stats           | Not started      |
 | zlexcount                | Done.            |
 | zrandmember              | Done.            |
