@@ -250,7 +250,6 @@ Valkey GLIDE PHP typically provides:
 
 - **Documentation**: [Valkey GLIDE PHP Docs](https://github.com/valkey-io/valkey-glide-php)
 - **Issues**: [GitHub Issues](https://github.com/valkey-io/valkey-glide-php/issues)
-- **Community**: [Valkey Discord](https://discord.gg/valkey)
 
 ## Example: Complete Migration
 
