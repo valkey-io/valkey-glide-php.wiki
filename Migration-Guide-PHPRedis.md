@@ -5,66 +5,140 @@ This guide helps you migrate from PHPRedis to Valkey GLIDE PHP, highlighting key
 ## Overview
 
 Valkey GLIDE PHP is a high-performance client for Valkey and Redis that provides:
-- **Better performance** through Rust-based core with FFI bindings
-- **Connection pooling** with automatic connection management
-- **Type safety** with comprehensive PHP type hints
-- **Cluster support** with automatic failover and resharding
-- **Cross-platform compatibility** (Linux, macOS, Windows)
+
+* **Better performance** through Rust-based core with C extension bindings
+* **Connection pooling** with automatic connection management
+* **Type safety** with comprehensive PHP type hints
+* **Cluster support** with automatic failover and resharding
+* **Cross-platform compatibility** (Linux, macOS)
+* **PHPRedis compatibility** through optional alias script
 
 ## Installation
 
-### PHPRedis (old)
-```bash
-pecl install redis
-```
-
-### Valkey GLIDE PHP (new)
 ```bash
 pie install valkey-io/valkey-glide-php
 ```
 
 Or via Composer:
+
 ```bash
 composer require valkey-io/valkey-glide-php
 ```
 
-## Basic Connection
+Or from PECL:
 
-### PHPRedis
+```bash
+pecl install https://github.com/valkey-io/valkey-glide-php/releases/download/v<version>/valkey_glide-<version>.tgz
+```
+
+After installation, enable the extension:
+
+```ini
+extension=valkey_glide
+```
+
+## PHPRedis Compatibility Layer
+
+For seamless migration, Valkey GLIDE PHP provides a compatibility script that aliases class names to match PHPRedis:
+
 ```php
+// Load the PHPRedis compatibility aliases (requires PHP 8.3+)
+require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
+
+// Now you can use Redis instead of ValkeyGlide
+$client = new Redis();
+$client->connect('127.0.0.1', 6379);
+
+// Exceptions are also aliased
+try {
+    $client->set('key', 'value');
+} catch (RedisException $e) {
+    echo "Error: " . $e->getMessage() . "\n";
+}
+```
+
+**Aliases provided:**
+- `Redis` → `ValkeyGlide`
+- `RedisCluster` → `ValkeyGlideCluster`
+- `RedisException` → `ValkeyGlideException`
+
+**Requirements:** PHP 8.3 or higher (required for `class_alias()` support with internal classes)
+
+## Connection Methods
+
+Valkey GLIDE PHP supports flexible connection patterns for compatibility with PHPRedis:
+
+### Standalone Connection
+
+**Two-Step Connection (construct then connect)**:
+
+```php
+// ValkeyGlide-style with named parameters
+$client = new ValkeyGlide();
+$client->connect(
+    addresses: [['host' => '127.0.0.1', 'port' => 6379]],
+    credentials: ['password' => 'password'],
+    database_id: 1
+);
+
+// PHPRedis-style parameters also supported
+$client = new ValkeyGlide();
+$client->connect(
+    host: '127.0.0.1',
+    port: 6379,
+    timeout: 2.5
+);
+```
+
+**One-Step Connection (constructor only)** - Coming soon
+
+### Cluster Connection
+
+**One-Step Connection (constructor)**:
+
+```php
+// ValkeyGlide-style with named parameters
+$cluster = new ValkeyGlideCluster(
+    addresses: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ],
+    read_from: ValkeyGlide::READ_FROM_PREFER_REPLICA,
+    database_id: 1  // Requires Valkey 9.0+ with cluster-databases > 1
+);
+
+// PHPRedis RedisCluster-style also supported
+$cluster = new ValkeyGlideCluster(
+    name: null,  // Not used, for compatibility
+    seeds: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ],
+    timeout: 2.5
+);
+```
+
+**Important**: You cannot mix PHPRedis-style and ValkeyGlide-style parameters in the same call. Choose one style and use it consistently.
+
+### PHPRedis Compatibility
+
+```php
+require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
+
+// Standalone - two-step
 $redis = new Redis();
 $redis->connect('127.0.0.1', 6379);
 $redis->auth('password');
 $redis->select(1);
-```
 
-### Valkey GLIDE PHP
-```php
-use ValkeyGlide\ValkeyGlide;
-
-$client = new ValkeyGlide(
-    addresses: [['host' => '127.0.0.1', 'port' => 6379]],
-    use_tls: false,
-    credentials: ['password'],
-    database_id: 1
+// Cluster - one-step
+$cluster = new RedisCluster(
+    name: null,
+    seeds: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ]
 );
-```
-
-## Cluster Connection
-
-### PHPRedis
-```php
-$redis = new RedisCluster(null, ['127.0.0.1:7000', '127.0.0.1:7001']);
-```
-
-### Valkey GLIDE PHP
-```php
-use ValkeyGlide\ValkeyGlideCluster;
-
-$client = new ValkeyGlideCluster([
-    ['host' => '127.0.0.1', 'port' => 7000],
-    ['host' => '127.0.0.1', 'port' => 7001]
-]);
 ```
 
 ## Common Operations
@@ -72,6 +146,7 @@ $client = new ValkeyGlideCluster([
 ### String Operations
 
 #### PHPRedis
+
 ```php
 $redis->set('key', 'value');
 $value = $redis->get('key');
@@ -81,6 +156,7 @@ $values = $redis->mget(['key1', 'key2']);
 ```
 
 #### Valkey GLIDE PHP
+
 ```php
 $client->set('key', 'value');
 $value = $client->get('key');
@@ -89,9 +165,12 @@ $client->mset(['key1' => 'val1', 'key2' => 'val2']);
 $values = $client->mget(['key1', 'key2']);
 ```
 
+**Note:** Commands are identical - just replace `$redis` with `$client` (or use the alias script to keep `$redis`).
+
 ### Hash Operations
 
 #### PHPRedis
+
 ```php
 $redis->hset('hash', 'field', 'value');
 $value = $redis->hget('hash', 'field');
@@ -101,6 +180,7 @@ $all = $redis->hgetall('hash');
 ```
 
 #### Valkey GLIDE PHP
+
 ```php
 $client->hset('hash', 'field', 'value');
 $value = $client->hget('hash', 'field');
@@ -112,6 +192,7 @@ $all = $client->hgetall('hash');
 ### List Operations
 
 #### PHPRedis
+
 ```php
 $redis->lpush('list', 'value');
 $redis->rpush('list', 'value');
@@ -122,6 +203,7 @@ $range = $redis->lrange('list', 0, -1);
 ```
 
 #### Valkey GLIDE PHP
+
 ```php
 $client->lpush('list', ['value']);
 $client->rpush('list', ['value']);
@@ -131,9 +213,12 @@ $length = $client->llen('list');
 $range = $client->lrange('list', 0, -1);
 ```
 
+**Note:** Push operations accept arrays in Valkey GLIDE.
+
 ### Set Operations
 
 #### PHPRedis
+
 ```php
 $redis->sadd('set', 'member');
 $redis->srem('set', 'member');
@@ -143,6 +228,7 @@ $count = $redis->scard('set');
 ```
 
 #### Valkey GLIDE PHP
+
 ```php
 $client->sadd('set', ['member']);
 $client->srem('set', ['member']);
@@ -151,25 +237,66 @@ $exists = $client->sismember('set', 'member');
 $count = $client->scard('set');
 ```
 
+**Note:** Set operations accept arrays in Valkey GLIDE.
+
 ## Key Differences
 
-### 1. Method Signatures
-- **PHPRedis**: Variadic arguments for multi-value operations
-- **Valkey GLIDE**: Supports both variadic arguments AND array parameters
+### 1. Connection Pattern
+
+**Standalone**: Supports both one-step (constructor) and two-step (constructor + connect) patterns
+**Cluster**: Supports one-step connection via constructor
 
 ```php
-// Both PHPRedis and Valkey GLIDE support variadic style
-$redis->sadd('set', 'val1', 'val2', 'val3');
-$client->sadd('set', 'val1', 'val2', 'val3');
+// Standalone - Two-step (ValkeyGlide-style)
+$client = new ValkeyGlide();
+$client->connect(
+    addresses: [['host' => '127.0.0.1', 'port' => 6379]]
+);
 
-// Valkey GLIDE also supports array style for consistency
-$client->del(['key1', 'key2', 'key3']); // Array style
-$client->del('key1', 'key2', 'key3');   // Variadic style
+// Standalone - Two-step (PHPRedis-style)
+$client = new ValkeyGlide();
+$client->connect(host: '127.0.0.1', port: 6379);
+
+// Cluster - One-step (ValkeyGlide-style)
+$cluster = new ValkeyGlideCluster(
+    addresses: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ]
+);
+
+// Cluster - One-step (PHPRedis-style)
+$cluster = new ValkeyGlideCluster(
+    name: null,
+    seeds: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ]
+);
 ```
 
-### 2. Return Types
-- **PHPRedis**: Mixed return types, sometimes inconsistent
-- **Valkey GLIDE**: Consistent, typed return values
+**Important**: Cannot mix PHPRedis-style and ValkeyGlide-style parameters.
+
+### 2. Method Signatures
+
+* **PHPRedis**: Variadic arguments for multi-value operations
+* **Valkey GLIDE**: Array parameters for consistency
+
+```php
+// PHPRedis - variadic
+$redis->sadd('set', 'val1', 'val2', 'val3');
+
+// Valkey GLIDE - array
+$client->sadd('set', ['val1', 'val2', 'val3']);
+
+// Both support variadic for some commands
+$client->del('key1', 'key2', 'key3');
+```
+
+### 3. Return Types
+
+* **PHPRedis**: Mixed return types, sometimes inconsistent
+* **Valkey GLIDE**: Consistent, typed return values
 
 ```php
 // PHPRedis - returns int|false
@@ -179,27 +306,29 @@ $result = $redis->set('key', 'value');
 $result = $client->set('key', 'value');
 ```
 
-### 3. Error Handling
-- **PHPRedis**: Returns `false` on error, throws exceptions in constructors
-- **Valkey GLIDE**: Same pattern - returns `false` on method errors, throws exceptions only in constructors
+### 4. Error Handling
+
+* **PHPRedis**: Returns `false` on error, throws exceptions in constructors
+* **Valkey GLIDE**: Same pattern - returns `false` on method errors, throws exceptions in constructors
 
 ```php
-// Both PHPRedis and Valkey GLIDE - constructors throw exceptions
+// Both throw exceptions on connection errors
 try {
-    $client = new ValkeyGlide($config);
-} catch (Exception $e) {
-    // Handle connection/configuration errors
+    $client = new ValkeyGlide();
+    $client->connect('invalid-host', 6379);
+} catch (ValkeyGlideException $e) {
+    // Handle connection error
 }
 
-// Both PHPRedis and Valkey GLIDE - methods return false on error
+// Both return false for missing keys
 if ($client->get('nonexistent') === false) {
-    // Could be error or key doesn't exist - check with exists()
+    // Key doesn't exist
 }
 ```
 
-### 4. Configuration
-- **PHPRedis**: Method chaining for configuration
-- **Valkey GLIDE**: Constructor parameters
+### 5. Configuration
+
+Configuration is done through the `connect()` method:
 
 ```php
 // PHPRedis
@@ -207,7 +336,7 @@ $redis->setOption(Redis::OPT_SERIALIZER, Redis::SERIALIZER_JSON);
 $redis->setOption(Redis::OPT_PREFIX, 'myapp:');
 
 // Valkey GLIDE
-$client = new ValkeyGlide(
+$client->connect(
     addresses: [['host' => '127.0.0.1', 'port' => 6379]],
     request_timeout: 5000,
     client_name: 'myapp'
@@ -216,44 +345,159 @@ $client = new ValkeyGlide(
 
 ## Advanced Features
 
-*Note: Advanced features like transactions and pub/sub are planned for future releases.*
+### Pub/Sub
+
+```php
+// Subscribe to channels
+$client->subscribe(['channel1', 'channel2'], function($message) {
+    echo "Received: {$message['message']} on {$message['channel']}\n";
+});
+
+// Publish messages
+$client->publish('channel1', 'Hello World');
+
+// Pattern subscription
+$client->psubscribe(['news.*'], function($message) {
+    echo "Pattern match: {$message['message']}\n";
+});
+```
+
+### Transactions
+
+```php
+// Execute commands in a transaction
+$client->multi();
+$client->set('key1', 'value1');
+$client->set('key2', 'value2');
+$client->incr('counter');
+$results = $client->exec();
+
+// With WATCH for optimistic locking
+$client->watch('balance');
+$balance = $client->get('balance');
+if ($balance >= 100) {
+    $client->multi();
+    $client->decrby('balance', 100);
+    $client->exec();
+}
+```
+
+### TLS/SSL Support
+
+```php
+// With TLS
+$client = new ValkeyGlide();
+$client->connect(
+    addresses: [['host' => 'localhost', 'port' => 6379]],
+    use_tls: true,
+    advanced_config: ['tls_config' => ['root_certs' => $root_certs_data]]
+);
+
+// With stream context
+$client = new ValkeyGlide();
+$client->connect(
+    addresses: [['host' => 'localhost', 'port' => 6379]],
+    context: stream_context_create(['ssl' => ['cafile' => 'ca-cert.pem']])
+);
+```
+
+### IAM Authentication (AWS ElastiCache)
+
+```php
+$client = new ValkeyGlide();
+$client->connect(
+    addresses: [['host' => 'my-cluster.xxxxx.use1.cache.amazonaws.com', 'port' => 6379]],
+    use_tls: true,  // REQUIRED for IAM
+    credentials: [
+        'username' => 'my-iam-user',
+        'iamConfig' => [
+            ValkeyGlide::IAM_CONFIG_CLUSTER_NAME => 'my-cluster',
+            ValkeyGlide::IAM_CONFIG_REGION => 'us-east-1',
+            ValkeyGlide::IAM_CONFIG_SERVICE => ValkeyGlide::IAM_SERVICE_ELASTICACHE,
+            ValkeyGlide::IAM_CONFIG_REFRESH_INTERVAL => 300
+        ]
+    ]
+);
+```
+
+### Cluster-Aware Multi-Key Operations
+
+Valkey GLIDE automatically handles multi-key operations across cluster slots:
+
+```php
+// Works seamlessly across cluster shards
+$client->mget(['key1', 'key2', 'key3']);
+$client->mset(['key1' => 'val1', 'key2' => 'val2']);
+$client->del(['key1', 'key2', 'key3']);
+```
+
+### Cluster Scan
+
+Unified key iteration across cluster shards:
+
+```php
+$cursor = $client->scan(0);
+while ($cursor->hasNext()) {
+    $keys = $cursor->getKeys();
+    foreach ($keys as $key) {
+        echo "Key: $key\n";
+    }
+    $cursor = $client->scan($cursor->getCursor());
+}
+```
+
+## Supported Features
+
+Valkey GLIDE PHP supports all major Redis/Valkey features including:
+
+* **Data Structures**: Strings, Hashes, Lists, Sets, Sorted Sets, Streams, Bitmaps, HyperLogLog, Geospatial
+* **Pub/Sub**: Channel subscriptions, pattern subscriptions, publish
+* **Transactions**: MULTI/EXEC, WATCH for optimistic locking
+* **Scripting**: Lua scripts via EVAL, EVALSHA, SCRIPT commands
+* **Cluster Operations**: Cluster-aware MGET/MSET/DEL, cluster scan
+* **Connection**: TLS/SSL, IAM authentication, connection pooling
+* **Server Commands**: INFO, CONFIG, CLIENT commands
 
 ## Migration Checklist
 
-- [ ] **Update installation method** to use PIE or Composer
-- [ ] **Replace connection code** with ConnectionRequest pattern
-- [ ] **Update method calls** to use array parameters where needed
-- [ ] **Add exception handling** around all Redis operations
+- [ ] **Update installation method** to use PIE, Composer, or PECL
+- [ ] **Optional: Load phpredis_aliases.php** for drop-in compatibility (PHP 8.3+)
+- [ ] **Update connection code** to use two-step pattern (construct then connect)
+- [ ] **Update array parameters** for push/set operations (lpush, rpush, sadd, srem)
+- [ ] **Add exception handling** around connection operations
 - [ ] **Update return type expectations** for consistency
-- [ ] **Test cluster failover** scenarios if using cluster mode
-- [ ] **Update configuration** to use ConnectionRequest options
-- [ ] **Verify serialization** behavior matches expectations
-- [ ] **Verify serialization** behavior matches expectations
+- [ ] **Test cluster operations** if using cluster mode
+- [ ] **Update configuration** to use connect() method parameters
+- [ ] **Verify TLS/SSL** configuration if using encrypted connections
+- [ ] **Test IAM authentication** if using AWS ElastiCache
 - [ ] **Performance test** to validate improvements
 
 ## Performance Benefits
 
 Valkey GLIDE PHP typically provides:
-- **2-5x faster** command execution
-- **Lower memory usage** due to efficient Rust core
-- **Better connection pooling** with automatic management
-- **Reduced latency** through optimized protocol handling
+
+* **Faster** command execution through Rust-based core
+* **Lower memory usage** due to efficient C extension implementation
+* **Reduced latency** through optimized protocol handling
+* **Cluster-aware operations** without manual key grouping
 
 ## Compatibility Notes
 
-- **PHP Version**: Requires PHP 8.1+
-- **Redis/Valkey**: Compatible with Redis 6.0+ and all Valkey versions
-- **Extensions**: No conflicts with other Redis extensions
-- **Serialization**: Built-in support for JSON, PHP serialize, and custom serializers
+* **PHP Version**: Requires PHP 8.2+ (PHP 8.3+ for alias script)
+* **Redis/Valkey**: Compatible with Redis 6.2, 7.0, 7.2 and Valkey 7.2, 8.0, 8.1
+* **Extensions**: No conflicts with other Redis extensions
+* **Platforms**: Linux (Ubuntu 20+), macOS 14.7+ (Alpine/MUSL not supported)
 
 ## Getting Help
 
-- **Documentation**: [Valkey GLIDE PHP Docs](https://github.com/valkey-io/valkey-glide-php)
-- **Issues**: [GitHub Issues](https://github.com/valkey-io/valkey-glide-php/issues)
+* **Documentation**: [Valkey GLIDE PHP Docs](https://github.com/valkey-io/valkey-glide-php)
+* **Issues**: [GitHub Issues](https://github.com/valkey-io/valkey-glide-php/issues)
+* **Community**: [Valkey Slack](https://join.slack.com/t/valkey-oss-developer/shared_invite/zt-2nxs51chx-EB9hu9Qdch3GMfRcztTSkQ)
 
 ## Example: Complete Migration
 
 ### Before (PHPRedis)
+
 ```php
 <?php
 $redis = new Redis();
@@ -269,19 +513,46 @@ try {
     $email = $redis->hget('user:1:profile', 'email');
     
     echo "User: {$userData['name']}, Email: $email\n";
-} catch (Exception $e) {
+} catch (RedisException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
 ```
 
-### After (Valkey GLIDE PHP)
+### After (Valkey GLIDE PHP - With Alias)
+
 ```php
 <?php
-use ValkeyGlide\ValkeyGlide;
+// Load PHPRedis compatibility aliases
+require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
 
-$client = new ValkeyGlide(
+$redis = new Redis();
+$redis->connect('127.0.0.1', 6379);
+$redis->auth('mypassword');
+$redis->select(2);
+
+try {
+    $redis->set('user:1', json_encode(['name' => 'John', 'age' => 30]));
+    $userData = json_decode($redis->get('user:1'), true);
+    
+    $redis->hset('user:1:profile', 'email', 'john@example.com');
+    $email = $redis->hget('user:1:profile', 'email');
+    
+    echo "User: {$userData['name']}, Email: $email\n";
+} catch (RedisException $e) {
+    echo "Error: " . $e->getMessage() . "\n";
+}
+```
+
+**Migration effort:** Add one line (`require_once`) - that's it!
+
+### After (Valkey GLIDE PHP - Native, Two-Step)
+
+```php
+<?php
+$client = new ValkeyGlide();
+$client->connect(
     addresses: [['host' => '127.0.0.1', 'port' => 6379]],
-    credentials: ['mypassword'],
+    credentials: ['password' => 'mypassword'],
     database_id: 2
 );
 
@@ -293,9 +564,35 @@ try {
     $email = $client->hget('user:1:profile', 'email');
     
     echo "User: {$userData['name']}, Email: $email\n";
-} catch (Exception $e) {
+} catch (ValkeyGlideException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
 ```
 
-The migration provides immediate performance benefits while maintaining familiar Redis command patterns.
+### After (Valkey GLIDE PHP - Cluster, One-Step)
+
+```php
+<?php
+$cluster = new ValkeyGlideCluster(
+    addresses: [
+        ['host' => '127.0.0.1', 'port' => 7000],
+        ['host' => '127.0.0.1', 'port' => 7001]
+    ],
+    credentials: ['password' => 'mypassword'],
+    database_id: 2  // Requires Valkey 9.0+
+);
+
+try {
+    $cluster->set('user:1', json_encode(['name' => 'John', 'age' => 30]));
+    $userData = json_decode($cluster->get('user:1'), true);
+    
+    $cluster->hset('user:1:profile', 'email', 'john@example.com');
+    $email = $cluster->hget('user:1:profile', 'email');
+    
+    echo "User: {$userData['name']}, Email: $email\n";
+} catch (ValkeyGlideException $e) {
+    echo "Error: " . $e->getMessage() . "\n";
+}
+```
+
+The migration provides the benefits Valkey GLIDE while maintaining familiar Redis command patterns. Use the alias script for minimal code changes.
