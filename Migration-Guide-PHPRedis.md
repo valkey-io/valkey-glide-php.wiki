@@ -596,4 +596,4 @@ try {
 }
 ```
 
-The migration provides the benefits Valkey GLIDE while maintaining familiar Redis command patterns. Use the alias script for minimal code changes.
+The migration provides the benefits Valkey GLIDE while maintaining familiar Redis command patterns. Use the ValkeyGlide::registerPHPRedisAliases() method for minimal code changes to use aliases.
