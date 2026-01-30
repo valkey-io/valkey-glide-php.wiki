@@ -484,7 +484,7 @@ Valkey GLIDE PHP typically provides:
 
 ## Compatibility Notes
 
-* **PHP Version**: Requires PHP 8.2+ (PHP 8.3+ for alias script)
+* **PHP Version**: Requires PHP 8.2+ (PHP 8.3+ for ValkeyGlide::registerPHPRedisAliases() method)
 * **Redis/Valkey**: Compatible with Redis 6.2, 7.0, 7.2 and Valkey 7.2, 8.0, 8.1
 * **Extensions**: No conflicts with other Redis extensions
 * **Platforms**: Linux (Ubuntu 20+), macOS 14.7+ (Alpine/MUSL not supported)
@@ -524,7 +524,7 @@ try {
 ```php
 <?php
 // Load PHPRedis compatibility aliases
-require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
+ValkeyGlide::registerPHPRedisAliases()
 
 $redis = new Redis();
 $redis->connect('127.0.0.1', 6379);
