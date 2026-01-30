@@ -462,7 +462,7 @@ Valkey GLIDE PHP supports all major Redis/Valkey features including:
 ## Migration Checklist
 
 - [ ] **Update installation method** to use PIE, Composer, or PECL
-- [ ] **Optional: Load phpredis_aliases.php** for drop-in compatibility (PHP 8.3+)
+- [ ] **Optional: Call ValkeyGlide::registerPHPRedisAliases()** for drop-in compatibility (PHP 8.3+)
 - [ ] **Update connection code** to use two-step pattern (construct then connect)
 - [ ] **Update array parameters** for push/set operations (lpush, rpush, sadd, srem)
 - [ ] **Add exception handling** around connection operations
