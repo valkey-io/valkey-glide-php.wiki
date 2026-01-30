@@ -11,7 +11,7 @@ Valkey GLIDE PHP is a high-performance client for Valkey and Redis that provides
 * **Type safety** with comprehensive PHP type hints
 * **Cluster support** with automatic failover and resharding
 * **Cross-platform compatibility** (Linux, macOS)
-* **PHPRedis compatibility** through optional alias script
+* **PHPRedis compatibility** through helper methods to create alias for classes and exceptions.
 
 ## Installation
 
@@ -39,11 +39,11 @@ extension=valkey_glide
 
 ## PHPRedis Compatibility Layer
 
-For seamless migration, Valkey GLIDE PHP provides a compatibility script that aliases class names to match PHPRedis:
+For seamless migration, Valkey GLIDE PHP provides a helper method that aliases class names to match PHPRedis:
 
 ```php
-// Load the PHPRedis compatibility aliases (requires PHP 8.3+)
-require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
+// Register PHPRedis compatibility aliases. It loads the aliases using a method call.
+ValkeyGlide::registerPHPRedisAliases();
 
 // Now you can use Redis instead of ValkeyGlide
 $client = new Redis();
