@@ -11,7 +11,7 @@ Valkey GLIDE PHP is a high-performance client for Valkey and Redis that provides
 * **Type safety** with comprehensive PHP type hints
 * **Cluster support** with automatic failover and resharding
 * **Cross-platform compatibility** (Linux, macOS)
-* **PHPRedis compatibility** through helper methods to create alias for classes and exceptions.
+* **PHPRedis compatibility** through helper methods to create aliases for classes.
 
 ## Installation
 
