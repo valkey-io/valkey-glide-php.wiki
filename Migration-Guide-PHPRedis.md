@@ -123,7 +123,8 @@ $cluster = new ValkeyGlideCluster(
 ### PHPRedis Compatibility
 
 ```php
-require_once 'vendor/valkey-io/valkey-glide-php/phpredis_aliases.php';
+// Register PHPRedis compatibility aliases. It loads the aliases using a method call.
+ValkeyGlide::registerPHPRedisAliases();
 
 // Standalone - two-step
 $redis = new Redis();
@@ -165,7 +166,7 @@ $client->mset(['key1' => 'val1', 'key2' => 'val2']);
 $values = $client->mget(['key1', 'key2']);
 ```
 
-**Note:** Commands are identical - just replace `$redis` with `$client` (or use the alias script to keep `$redis`).
+**Note:** Commands are identical - just replace `$redis` with `$client` (or use the alias method to keep `$redis`).
 
 ### Hash Operations
 
