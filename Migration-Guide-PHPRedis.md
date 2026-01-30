@@ -39,7 +39,7 @@ extension=valkey_glide
 
 ## PHPRedis Compatibility Layer
 
-For seamless migration, Valkey GLIDE PHP provides a helper method that creates aliase class names to match PHPRedis:
+For seamless migration, Valkey GLIDE PHP provides a helper method that creates alias class names to match PHPRedis:
 
 ```php
 // Register PHPRedis compatibility aliases. It loads the aliases using a method call.
